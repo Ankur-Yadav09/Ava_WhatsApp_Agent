@@ -1,0 +1,5 @@
+-------------------------Setting up project---------------------------
+
+1. Create repo, clone it in local
+2. Prepare the GETTING_STARTED.md file.
+7. git add - commit - push
