@@ -2,4 +2,38 @@
 
 1. Create repo, clone it in local
 2. Prepare the GETTING_STARTED.md file.
-7. git add - commit - push
+3. git add - commit - push
+
+-------------------------Ava's Brain ---------------------------
+1. Add the src folder containing all the main codes of this project.
+2. First explore the src/ai_companion/graph folder.
+2.1. check the code of state.py
+2.2. check the code of nodes.py
+2.2.1. check the memory extraction node function
+2.2.2. check the context_injection_node function
+2.2.3. check the router_node function
+2.3. check the code of edges.py
+2.3.1. check the select_workflow function
+2.4. check the conversation_node function
+2.5. check the summarization node function
+2.6. now check the should_summarize_conversation function
+
+-------------------------Ava's Memory ---------------------------
+For long term memory:
+1. Revisit above 2.2.1 and explore modules/memory/long_term/memory_manager.py and vector_store.py
+For short term memory:
+1. explore src/interface/chainlit/app.py
+
+
+-------------------------Ava's VoicePipeline ---------------------------
+1. explore src/modules/speech/speech_to_text.py understand the speech_to_text class.
+2. explore src/modules/speech/text_to_speech.py understand the text_to_speech class.
+3. explore src/graph/nodes.py understand audio_node.py
+
+-------------------------Ava's VLMs and Diffusion Models---------------------------
+1. explore src/modules/image/image_to_text.py understand the ImageToText class.
+2. explore src/modules/image/text_to_image.py understand the TextToImage class.
+3. explore src/graph/nodes.py understand image_node.py
+
+
+
