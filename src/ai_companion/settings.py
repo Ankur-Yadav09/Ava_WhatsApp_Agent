@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     SMALL_TEXT_MODEL_NAME: str = "gemma2-9b-it"
     STT_MODEL_NAME: str = "whisper-large-v3-turbo"
     TTS_MODEL_NAME: str = "eleven_flash_v2_5"
-    TTI_MODEL_NAME: str = "black-forest-labs/FLUX.1-schnell-Free"
+    TTI_MODEL_NAME: str = "prompthero/openjourney"
     ITT_MODEL_NAME: str = "llama-3.2-90b-vision-preview"
 
     MEMORY_TOP_K: int = 3

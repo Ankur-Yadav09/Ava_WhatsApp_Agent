@@ -1,15 +1,19 @@
 import base64
 import logging
 import os
+import io
+import torch
 from typing import Optional
+from PIL import Image
 
 from ai_companion.core.exceptions import TextToImageError
 from ai_companion.core.prompts import IMAGE_ENHANCEMENT_PROMPT, IMAGE_SCENARIO_PROMPT
 from ai_companion.settings import settings
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import PromptTemplate
 from langchain_groq import ChatGroq
 from pydantic import BaseModel, Field
-from together import Together
+# from together import Together
+from diffusers import StableDiffusionPipeline
 
 
 class ScenarioPrompt(BaseModel):
@@ -36,7 +40,8 @@ class TextToImage:
     def __init__(self):
         """Initialize the TextToImage class and validate environment variables."""
         self._validate_env_vars()
-        self._together_client: Optional[Together] = None
+        # self._together_client: Optional[Together] = None
+        self._pipe = None
         self.logger = logging.getLogger(__name__)
 
     def _validate_env_vars(self) -> None:
@@ -45,32 +50,86 @@ class TextToImage:
         if missing_vars:
             raise ValueError(f"Missing required environment variables: {', '.join(missing_vars)}")
 
+    # @property
+    # def together_client(self) -> Together:
+    #     """Get or create Together client instance using singleton pattern."""
+    #     if self._together_client is None:
+    #         self._together_client = Together(api_key=settings.TOGETHER_API_KEY)
+    #     return self._together_client
+    
     @property
-    def together_client(self) -> Together:
-        """Get or create Together client instance using singleton pattern."""
-        if self._together_client is None:
-            self._together_client = Together(api_key=settings.TOGETHER_API_KEY)
-        return self._together_client
+    def pipe(self) -> StableDiffusionPipeline:
+        """Get or create Stable Diffusion pipeline (singleton)."""
+        if self._pipe is None:
+            self.logger.info("Loading Stable Diffusion pipeline...")
 
+            model = settings.TTI_MODEL_NAME
+
+            self._pipe = StableDiffusionPipeline.from_pretrained(
+                model,
+                torch_dtype=torch.float32
+            )
+
+            # Explicit CPU mode
+            self._pipe.to("cpu")
+
+            # Memory optimization (important)
+            self._pipe.enable_attention_slicing()
+
+        return self._pipe
+    
+    # async def generate_image(self, prompt: str, output_path: str = "") -> bytes:
+    #     """Generate an image from a prompt using Together AI."""
+    #     if not prompt.strip():
+    #         raise ValueError("Prompt cannot be empty")
+
+    #     try:
+    #         self.logger.info(f"Generating image for prompt: '{prompt}'")
+
+    #         response = self.together_client.images.generate(
+    #             prompt=prompt,
+    #             model=settings.TTI_MODEL_NAME,
+    #             width=1024,
+    #             height=768,
+    #             steps=4,
+    #             n=1,
+    #             response_format="b64_json",
+    #         )
+
+    #         image_data = base64.b64decode(response.data[0].b64_json)
+
+    #         if output_path:
+    #             os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    #             with open(output_path, "wb") as f:
+    #                 f.write(image_data)
+    #             self.logger.info(f"Image saved to {output_path}")
+
+    #         return image_data
+
+    #     except Exception as e:
+    #         raise TextToImageError(f"Failed to generate image: {str(e)}") from e
+        
     async def generate_image(self, prompt: str, output_path: str = "") -> bytes:
-        """Generate an image from a prompt using Together AI."""
+        """Generate an image from a prompt using Diffusers."""
         if not prompt.strip():
             raise ValueError("Prompt cannot be empty")
 
         try:
             self.logger.info(f"Generating image for prompt: '{prompt}'")
 
-            response = self.together_client.images.generate(
-                prompt=prompt,
-                model=settings.TTI_MODEL_NAME,
-                width=1024,
-                height=768,
-                steps=4,
-                n=1,
-                response_format="b64_json",
-            )
+            with torch.no_grad():
+                image = self.pipe(
+                    prompt=prompt,
+                    width=512,
+                    height=512,
+                    num_inference_steps=20,
+                    guidance_scale=7.5
+                ).images[0]
 
-            image_data = base64.b64decode(response.data[0].b64_json)
+            # Convert PIL Image → bytes
+            img_bytes = io.BytesIO()
+            image.save(img_bytes, format="PNG")
+            image_data = img_bytes.getvalue()
 
             if output_path:
                 os.makedirs(os.path.dirname(output_path), exist_ok=True)
